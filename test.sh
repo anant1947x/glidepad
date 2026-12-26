@@ -7,3 +7,10 @@ swiftc -swift-version 5 -module-cache-path "$build/modules" Sources/{Model,Engin
 "$build/tests"
 clang -fobjc-arc -framework Cocoa -framework CoreAudio -framework AudioToolbox Tests/BridgeTests.m -o "$build/bridge-tests"
 "$build/bridge-tests"
+
+clang -fobjc-arc -c Sources/Bridge.m -o "$build/test-bridge.o"
+swiftc -swift-version 5 -whole-module-optimization -module-cache-path "$build/modules" \
+    -import-objc-header Sources/Bridge.h Sources/{Model,Engine,Templates,Preferences,Controller,Actions,Map}.swift \
+    Tests/ControllerTests.swift "$build/test-bridge.o" -framework Cocoa -framework AudioToolbox -framework CoreAudio \
+    -o "$build/controller-tests"
+"$build/controller-tests"

@@ -58,6 +58,18 @@ enum Matcher {
             return best + 0.045 * abs(turns - other.turns)
         }
     }
+    private static let minimumSeparation = 0.023
+
+    static func conflict(_ samples: [[Pt]], in rules: [ShapeRule]) -> ShapeRule? {
+        let candidates = samples.compactMap(Pattern.init)
+        return rules.first { rule in
+            rule.action.kind != .off
+                && rule.samples.compactMap(Pattern.init).contains { existing in
+                    candidates.contains { $0.distance(existing) < minimumSeparation }
+                }
+        }
+    }
+
     static func match(_ path: [Pt], in rules: [ShapeRule]) -> ShapeRule? {
         guard length(path) > 0.11, let p = Pattern(path) else { return nil }
         let ranked = rules.compactMap { r -> (ShapeRule, Double)? in
@@ -67,7 +79,7 @@ enum Matcher {
             return (r, score)
         }.sorted { $0.1 < $1.1 }
         guard let best = ranked.first, best.1 < 0.205 else { return nil }
-        if ranked.count > 1 && ranked[1].1 - best.1 < 0.023 { return nil }
+        if ranked.count > 1 && ranked[1].1 - best.1 < minimumSeparation { return nil }
         return best.0
     }
 }

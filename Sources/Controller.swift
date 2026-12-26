@@ -301,6 +301,9 @@ private func filterInput(
             }
             return false
         }
+        // macOS can drop an up event when displays sleep or an input device reconnects.
+        // Never let a previous click swallow the next drag and release.
+        if type == .leftMouseDown { clickDown = false }
         if type == .leftMouseUp && clickDown {
             clickDown = false
             return true
@@ -308,7 +311,7 @@ private func filterInput(
         if type == .leftMouseDragged && clickDown { return true }
         guard held else { return false }
         let recent = now - lastFrame < 0.18
-        if type == .leftMouseDown && ((recent && engine.stopClick) || now < preventClickUntil) {
+        if type == .leftMouseDown && ((recent && capturesClick) || now < preventClickUntil) {
             clickDown = true
             return true
         }
@@ -317,6 +320,7 @@ private func filterInput(
     }
     private func begin() {
         held = true
+        preventClickUntil = 0
         feedback = nil
         trail = []
         zone = .pass
@@ -352,9 +356,7 @@ private func filterInput(
         simulated = false
         hud?.hide()
         abortStroke()
-        actions.stopSeek()
         if !dryRun { feedback = nil }
-        preventClickUntil = 0
     }
     func abortStroke() {
         device = nil
@@ -362,6 +364,8 @@ private func filterInput(
         trail = []
         engine.cancel()
         actions.endStroke()
+        actions.stopSeek()
+        preventClickUntil = 0
     }
     func background() { if dryRun || training { release() } }
     func touch(_ dev: UInt, _ count: Int, _ id: Int, _ point: Pt, _ time: Double) {
@@ -385,16 +389,19 @@ private func filterInput(
         process(p, p == nil ? 0 : 1, 1, now)
         if p == nil { simulated = false }
     }
+    private var capturesClick: Bool { engine.stopClick || (dryRun && engine.stopMotion) }
+
     private func process(_ p: Pt?, _ count: Int, _ id: Int, _ t: Double) {
-        let previous = engine.stopClick
+        let previous = capturesClick
+        let starting = engine.path.isEmpty && count > 0
         let before = engine.zone
         let effect = engine.frame(p, fingers: count, id: id, time: t)
-        if count == 0 && previous { preventClickUntil = now + 0.095 }
-        if count > 1 { preventClickUntil = 0 }
+        if count == 0 && previous && !simulated { preventClickUntil = now + 0.095 }
+        if starting || engine.blocked { preventClickUntil = 0 }
         zone = engine.zone
-        trail = engine.path
+        trail = zone == .pass ? [] : engine.path
+        if starting { feedback = nil }
         if before == .pass && zone != .pass {
-            feedback = nil
             lastSlider = nil
             if case .rail(let edge) = zone {
                 let rail = currentLayout[edge].rail
@@ -405,7 +412,11 @@ private func filterInput(
                 feedback = Feedback(a.title, a.kind.symbol)
             }
         }
-        if engine.blocked { feedback = nil }
+        if engine.blocked {
+            actions.stopSeek()
+            feedback = nil
+        }
+        if count == 0 && effect == nil, case .button = before { feedback = nil }
         if let effect { perform(effect) }
         if count == 0 { actions.endStroke() }
     }
@@ -463,6 +474,11 @@ private func filterInput(
     }
     func finishTraining() {
         guard samples.count == 3 && gestureAction.configured && layout.shapes.count < 64 else { return }
+        if gestureAction.kind != .off, let conflict = Matcher.conflict(samples, in: layout.shapes) {
+            note =
+                "This looks like “\(conflict.name)”. Edit that gesture or start over with a different shape."
+            return
+        }
         let title = gestureName.trimmingCharacters(in: .whitespacesAndNewlines)
         layout.shapes.append(
             ShapeRule(
