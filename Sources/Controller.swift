@@ -111,42 +111,40 @@ private func filterInput(
     @ObservationIgnored private var dryRun = false
     @ObservationIgnored private var simulated = false
     @ObservationIgnored var ticket: Int32 = 0
-    @ObservationIgnored private var storageEnabled: Bool
+    @ObservationIgnored private var store: PreferenceStore?
+    @ObservationIgnored private var dirty = false
     @ObservationIgnored private var writing: DispatchWorkItem?
     @ObservationIgnored private var lastSlider: Rail?
     @ObservationIgnored private var levelPreview: Double = 0.5
     private var now: Double { ProcessInfo.processInfo.systemUptime }
 
-    init(test: Bool = false) {
-        storageEnabled = !test
-        if !test, let data = try? Data(contentsOf: Self.storage),
-            let p = try? JSONDecoder().decode(Prefs.self, from: data), p.valid
-        {
-            prefs = p
-        } else {
-            prefs = Prefs()
+    init(settingsURL: URL? = Controller.storage) {
+        var file = settingsURL.map { PreferenceStore(url: $0) }
+        do {
+            prefs = try file?.load() ?? Prefs()
+        } catch {
+            var fallback = Prefs()
+            fallback.enabled = false
+            prefs = fallback
+            note = error.localizedDescription
         }
+        store = file
     }
     private func save() {
-        guard storageEnabled else { return }
+        guard store != nil else { return }
+        dirty = true
         writing?.cancel()
         let job = DispatchWorkItem { [weak self] in self?.flush() }
         writing = job
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28, execute: job)
     }
     func flush() {
-        guard storageEnabled else { return }
+        guard dirty, store != nil else { return }
+        writing?.cancel()
+        writing = nil
         do {
-            guard prefs.valid else {
-                note = "Check the layout before saving."
-                return
-            }
-            let url = Self.storage
-            try FileManager.default.createDirectory(
-                at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
-                attributes: [.posixPermissions: 0o700])
-            try JSONEncoder().encode(prefs).write(to: url, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+            try store?.write(prefs)
+            dirty = false
         } catch { note = error.localizedDescription }
     }
     func addProfile() {

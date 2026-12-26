@@ -64,7 +64,10 @@ struct ActionField: View {
                     text: $a.value, axis: .vertical
                 )
                 .textFieldStyle(.roundedBorder).lineLimit(1...4)
-                .onChange(of: a.value) { _, v in if v.utf8.count > 8192 { a.value = String(v.prefix(1800)) } }
+                if a.value.utf8.count > 8192 {
+                    Text("Shorten the text to 8,192 UTF-8 bytes to save.").font(.caption).foregroundStyle(
+                        .orange)
+                }
                 if a.kind == .type {
                     Text("Saved as plain text. Avoid passwords and other secrets.").font(.caption)
                         .foregroundStyle(.secondary)
@@ -241,7 +244,14 @@ struct Editor: View {
             work.shapes[i].action = action
         case .button(let i): work.buttons[i] = action
         case .add: if work.buttons.count < 8 { work.buttons.append(action) }
-        case .rail(let e): if work[e].rail == .custom { work[e].reversed = false }
+        case .rail(let e):
+            if work[e].rail == .custom {
+                work[e].reversed = false
+            } else {
+                // Discard hidden custom actions when switching back to a built-in control.
+                work[e].up = Action(.zoomIn)
+                work[e].down = Action(.zoomOut)
+            }
         default: break
         }
         c.layout = work

@@ -134,4 +134,64 @@ verify(Recipe.suggested(for: "Visual Studio Code")?.name == "VS Code", "editor a
 verify(Recipe.suggested(for: "Microsoft Word")?.name == "Word", "Office app alias")
 verify(Recipe.suggested(for: "Adobe Photoshop 2026")?.name == "Photoshop", "versioned app")
 verify(Recipe.apps.allSatisfy { Recipe.suggested(for: $0.name)?.id == $0.id }, "all canonical names")
+
+var invalid = Layout()
+invalid.buttons = [Action(.keys)]
+verify(!invalid.valid(), "reject unfinished keyboard actions")
+invalid.buttons = [Action(.link, "https:///docs")]
+verify(!invalid.valid(), "missing web host")
+invalid.buttons = []
+invalid.left = SliderSpec(.custom)
+invalid.left.down = Action(.shortcut, " ")
+verify(!invalid.valid(), "incomplete slider action")
+verify(!Action(.type, String(repeating: "🐈", count: 2049)).configured, "limit by UTF-8 bytes")
+verify(Action(.type, String(repeating: "🐈", count: 2048)).configured, "accept the exact UTF-8 limit")
+var duplicate = Prefs()
+duplicate.layouts.append(Layout())
+verify(!duplicate.valid, "only one global layout")
+duplicate.layouts[1].bundle = "app.one"
+var second = Layout()
+second.bundle = "app.one"
+duplicate.layouts.append(second)
+verify(!duplicate.valid, "only one profile per app")
+
+func checkStorage() throws {
+    let fm = FileManager.default
+    let directory = fm.temporaryDirectory.appendingPathComponent("Glidepad-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: directory) }
+    let url = directory.appendingPathComponent("Layouts.json")
+    var store = PreferenceStore(url: url)
+    var fresh = try store.load()
+    verify(fresh.valid && !fm.fileExists(atPath: url.path), "opening does not write preferences")
+    fresh.layouts[0].buttons = [Action(.type, "a short test")]
+    try store.write(fresh)
+    let permissions = try fm.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber
+    verify(permissions?.intValue == 0o600, "owner-only preference file")
+    var restart = PreferenceStore(url: url)
+    verify(try restart.load().layouts == fresh.layouts, "settings survive relaunch")
+    fresh.enabled = false
+    try store.write(fresh)
+    do {
+        try restart.write(Prefs())
+        verify(false, "must refuse stale writes")
+    } catch PreferenceStore.Problem.changed { verify(true, "concurrent edit preserved") }
+    let damaged = Data("{incomplete".utf8)
+    try damaged.write(to: url)
+    do {
+        _ = try store.load()
+        verify(false, "corrupted input must be reported")
+    } catch PreferenceStore.Problem.unrecognized { verify(true, "corruption reported") }
+    verify(try Data(contentsOf: url) == damaged, "invalid file survives loading")
+    try store.write(fresh)
+    let backups = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        .filter { $0.lastPathComponent.hasPrefix("Layouts-recovery-") }
+    verify(backups.count == 1, "exactly one backup")
+    verify(try Data(contentsOf: backups[0]) == damaged, "preserve original bytes")
+    do {
+        try store.write(duplicate)
+        verify(false, "do not save invalid profiles")
+    } catch PreferenceStore.Problem.invalid { verify(true, "reject invalid profiles before writing") }
+    verify(try !store.load().enabled, "failed save leaves previous preferences intact")
+}
+try checkStorage()
 print("Passed \(tests) checks")

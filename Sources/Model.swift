@@ -181,12 +181,16 @@ struct Action: Codable, Hashable {
         }
     }
     var configured: Bool {
+        guard value.utf8.count <= 8192, (keyCode ?? 0) < 128, flags & ~UInt64(0x1e0000) == 0 else {
+            return false
+        }
         switch kind {
-        case .file: return value.hasPrefix("/")
+        case .file: return value.hasPrefix("/") && !value.contains("\0")
         case .link:
-            return ["http", "https"].contains(URL(string: value)?.scheme?.lowercased() ?? "")
-                && URL(string: value)?.host != nil
-        case .type, .shortcut: return !value.isEmpty
+            guard let url = URL(string: value), let host = url.host, !host.isEmpty else { return false }
+            return ["http", "https"].contains(url.scheme?.lowercased() ?? "")
+        case .type: return !value.isEmpty
+        case .shortcut: return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         case .keys: return keyCode != nil
         default: return true
         }
@@ -312,9 +316,12 @@ struct Layout: Codable, Hashable, Identifiable {
                     }
             })
         else { return false }
-        let actions = buttons + shapes.map(\.action) + Edge.allCases.flatMap { [self[$0].up, self[$0].down] }
-        return actions.allSatisfy {
-            $0.value.utf8.count <= 8192 && ($0.keyCode ?? 0) < 128 && $0.flags & ~UInt64(0x1e0000) == 0
+        guard buttons.allSatisfy(\.configured), shapes.allSatisfy({ $0.action.configured }) else {
+            return false
+        }
+        return Edge.allCases.allSatisfy {
+            let spec = self[$0]
+            return spec.rail != .custom || (spec.up.configured && spec.down.configured)
         }
     }
 }
@@ -331,7 +338,9 @@ struct Prefs: Codable {
         !triggers.isEmpty && triggers.allSatisfy { flags & $0.mask != 0 }
     }
     var valid: Bool {
-        !triggers.isEmpty && !layouts.isEmpty && layouts.first?.bundle == nil
+        !triggers.isEmpty && Set(triggers).count == triggers.count && !layouts.isEmpty
+            && layouts.first?.bundle == nil
+            && Set(layouts.dropFirst().compactMap(\.bundle)).count == layouts.count - 1
             && Set(layouts.map(\.id)).count == layouts.count && layouts.allSatisfy { $0.valid() }
     }
 }
