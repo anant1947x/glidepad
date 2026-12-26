@@ -8,6 +8,10 @@ Hold **right ⌘** and slide a finger along the right edge of your Mac’s track
 
 Glidepad runs in the macOS menu bar. It supports up to eight buttons, three configurable edges, hand-drawn shortcuts and 42 editable presets. Each app can have its own layout.
 
+[![Watch the 20-second Glidepad demo showing edge sliders, media buttons and a check mark for play or pause](Docs/demo.jpg)](https://anant1947x.github.io/glidepad/)
+
+**[Watch the 20-second demo](https://anant1947x.github.io/glidepad/)** · [Open the MP4](https://anant1947x.github.io/glidepad/Glidepad-Demo.mp4) · [Screenshots](#screenshots)
+
 ## Install on your Mac
 
 1. Open the downloaded DMG and drag **Glidepad** into **Applications**.
@@ -18,6 +22,17 @@ Glidepad runs in the macOS menu bar. It supports up to eight buttons, three conf
 This build is signed locally without Apple Developer ID or notarization. macOS may block the first launch. Review [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445) and proceed only if you trust the source. Keep macOS security protections enabled.
 
 **Upgrading?** Quit Glidepad from its menu bar before replacing the app. If Accessibility is already on but the app still says **Set up**, remove just Glidepad from the Accessibility list with **−**, then click **+** and select the new app in Applications.
+
+## Screenshots
+
+The demo uses a custom layout. To try it yourself, open **Control pad** and add **Mute** as the fourth button. Set the bottom edge to **Switch desktops**.
+
+![Control pad with brightness on the left, volume on the right, desktop switching below and four media buttons above](Docs/control-pad.jpg)
+
+| Gestures | Practice |
+| --- | --- |
+| [![Circle opens Mission Control, a check mark toggles playback and Z opens Spotlight](Docs/gestures.jpg)](Docs/gestures.jpg) | [![Practice preview with a trackpad map for trying an action without running it](Docs/practice.jpg)](Docs/practice.jpg) |
+| Assign actions to shapes or teach Glidepad a new one. | Try a gesture here without changing your Mac’s settings. |
 
 ## Build from source
 
