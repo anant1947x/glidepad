@@ -2,11 +2,24 @@
 
 # Glidepad
 
+**[Download Glidepad 1.0.1 for Apple silicon](https://github.com/anant1947x/glidepad/releases/download/v1.0.1/Glidepad-1.0.1-arm64.dmg)** · macOS 14 or later · [Release notes and checksum](https://github.com/anant1947x/glidepad/releases/tag/v1.0.1)
+
 Hold **right ⌘** and slide a finger along the right edge of your Mac’s trackpad to adjust the volume. Draw a circle to open Mission Control. Release the key to use the trackpad normally.
 
 Glidepad runs in the macOS menu bar. It supports up to eight buttons, three configurable edges, hand-drawn shortcuts and 42 editable presets. Each app can have its own layout.
 
-## Build and run
+## Install on your Mac
+
+1. Open the downloaded DMG and drag **Glidepad** into **Applications**.
+2. Eject the disk image. Launch **Glidepad** from Applications.
+3. Open **Practice** to try the controls. For system-wide gestures, click **Allow access…** and enable Glidepad in **System Settings → Privacy & Security → Accessibility**.
+4. When Glidepad says **Ready**, close the window, hold **right ⌘** and slide along the right edge of your trackpad. Release the key to return to normal.
+
+This build is signed locally without Apple Developer ID or notarization. macOS may block the first launch. Review [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445) and proceed only if you trust the source. Keep macOS security protections enabled.
+
+**Upgrading?** Quit Glidepad from its menu bar before replacing the app. If Accessibility is already on but the app still says **Set up**, remove just Glidepad from the Accessibility list with **−**, then click **+** and select the new app in Applications.
+
+## Build from source
 
 Use macOS 14 or later and the macOS Command Line Tools with a recent Swift compiler. The project has no external package dependencies. From the repository root, run
 
@@ -17,6 +30,19 @@ open build/Glidepad.app
 ```
 
 The build script targets the current machine’s architecture. It signs the app locally and checks the signature. If you plan to keep the app in Applications, move it there before enabling access.
+
+### Package a disk image
+
+To build a DMG from the compiled app, run the following in the repository root. Only packaging requires the Python tools.
+
+```sh
+python3 -m venv build/package-env
+source build/package-env/bin/activate
+python3 -m pip install -r Packaging/requirements.txt
+./Packaging/package.sh
+```
+
+The installer and its SHA-256 checksum appear in `build/`. The script uses the architecture and version of the compiled app to name both files.
 
 ## Try it without changing your Mac
 
