@@ -39,6 +39,22 @@ struct Recipe: Identifiable {
     static func chord(_ name: String, _ code: UInt16, _ flags: UInt64 = 0x100000) -> Action {
         Action(.keys, name, code, flags)
     }
+
+    // Avoid matching unrelated apps whose names contain a short preset name.
+    static func suggested(for name: String) -> Recipe? {
+        let aliases = [
+            "google chrome": "Chrome", "visual studio code": "VS Code", "microsoft word": "Word",
+            "microsoft powerpoint": "PowerPoint", "microsoft excel": "Excel", "zoom.us": "Zoom",
+            "zoom workplace": "Zoom", "adobe photoshop": "Photoshop",
+            "adobe after effects": "After Effects", "adobe premiere pro": "Premiere Pro",
+        ]
+        let normalized = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let base = normalized.replacingOccurrences(
+            of: #"^((?:adobe )(?:photoshop|after effects|premiere pro)) 20\d\d$"#,
+            with: "$1", options: .regularExpression)
+        let canonical = aliases[base] ?? base
+        return apps.first { $0.name.caseInsensitiveCompare(canonical) == .orderedSame }
+    }
     static let apps: [Recipe] = {
         let new = chord("⌘N", 45)
         let palette = chord("⇧⌘P", 35, 0x120000)

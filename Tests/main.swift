@@ -127,4 +127,11 @@ verify(
     broken.frame(Pt(0.97, 0.75), fingers: 1, time: 0.61) == .step(.right, 10),
     "fast volume slide retains all steps")
 verify(broken.frame(Pt(0.97, 0.75), fingers: 1, time: 0.62) == nil, "no further steps at rest")
+verify(Recipe.suggested(for: "1Password") == nil, "unrelated app is not Word")
+verify(Recipe.suggested(for: "Music Studio") == nil, "avoid partial app matches")
+verify(Recipe.suggested(for: "Google Chrome")?.name == "Chrome", "browser alias")
+verify(Recipe.suggested(for: "Visual Studio Code")?.name == "VS Code", "editor alias")
+verify(Recipe.suggested(for: "Microsoft Word")?.name == "Word", "Office app alias")
+verify(Recipe.suggested(for: "Adobe Photoshop 2026")?.name == "Photoshop", "versioned app")
+verify(Recipe.apps.allSatisfy { Recipe.suggested(for: $0.name)?.id == $0.id }, "all canonical names")
 print("Passed \(tests) checks")

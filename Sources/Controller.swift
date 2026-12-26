@@ -161,14 +161,11 @@ private func filterInput(
             selected = i
             return
         }
-        var copy = layout
-        copy.name = url.deletingPathExtension().lastPathComponent
+        var copy = prefs.layouts[0]
+        copy.name = String(url.deletingPathExtension().lastPathComponent.prefix(150))
         copy.id = UUID()
         copy.bundle = id
-        if let recipe = Recipe.apps.first(where: {
-            copy.name.localizedCaseInsensitiveContains($0.name)
-                || ($0.name == "VS Code" && copy.name == "Visual Studio Code")
-        }) {
+        if let recipe = Recipe.suggested(for: copy.name) {
             recipe.apply(to: &copy)
         }
         prefs.layouts.append(copy)
