@@ -36,7 +36,14 @@ int main() {
         sample[1].state = 4;
         sample[1].y = NAN;
         onFrame(NULL, sample, 2, 1, 5);
-        assert(count == 2);
+        assert(count == -1);
+        sample[1].state = 77;
+        onFrame(NULL, sample, 2, 1, 6);
+        assert(count == -1 && calls == 6);
+        onFrame(NULL, NULL, 1, 1, 7);
+        assert(count == -1 && calls == 7);
+        onFrame(NULL, sample, 33, 1, 8);
+        assert(count == -1 && calls == 8);
         onFrame(NULL, NULL, 0, 1, 6);
         assert(count == 0);
         int before = calls;
@@ -45,6 +52,6 @@ int main() {
         assert(calls == before);
         assert(padGate(1) != ticket);
         padStop();
-        puts("Passed 9 contact decoder checks");
+        puts("Passed 12 contact decoder checks");
     }
 }

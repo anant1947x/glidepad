@@ -105,4 +105,26 @@ verify(
     !Action(.link, "javascript:void(0)").configured && Action(.link, "https://example.com").configured,
     "allowed link schemes")
 verify(Set(Kind.sections.flatMap { $0.1 }) == Set(Kind.allCases), "actions exposed")
+
+var disabled = defaultPad
+for i in disabled.shapes.indices { disabled.shapes[i].action = Action(.off) }
+verify(Zone.hit(Pt(0.5, 0.5), disabled) == .pass, "disabled shapes must release the pointer")
+disabled.shapes[1].action = Action(.play)
+verify(Zone.hit(Pt(0.5, 0.5), disabled) == .canvas, "one enabled shape restores drawing")
+disabled.drawing = false
+verify(Zone.hit(Pt(0.5, 0.5), disabled) == .pass, "global switch disables drawing")
+var broken = Engine(defaultPad)
+_ = broken.frame(Pt(0.1, 0.9), fingers: 1, time: 0.3)
+verify(broken.frame(nil, fingers: -1, time: 0.31) == nil, "invalid contact count cannot tap a button")
+verify(broken.blocked && !broken.stopMotion, "invalid input cancels until lift")
+_ = broken.frame(nil, fingers: 0, time: 0.32)
+verify(!broken.blocked, "lift resets cancelled stroke")
+_ = broken.frame(Pt(0.1, 0.9), fingers: 1, time: 0.4)
+_ = broken.frame(Pt(0.1, 0.9), fingers: 1, time: 0.2)
+verify(broken.frame(nil, fingers: 0, time: 0.5) == nil, "out of order contact cannot fire a tap")
+_ = broken.frame(Pt(0.97, 0.3), fingers: 1, time: 0.6)
+verify(
+    broken.frame(Pt(0.97, 0.75), fingers: 1, time: 0.61) == .step(.right, 10),
+    "fast volume slide retains all steps")
+verify(broken.frame(Pt(0.97, 0.75), fingers: 1, time: 0.62) == nil, "no further steps at rest")
 print("Passed \(tests) checks")

@@ -266,6 +266,9 @@ struct Layout: Codable, Hashable, Identifiable {
     var speed = 1.0
     var drawing = true
     var shapes = ShapeRule.starters
+    var enabledShapes: [ShapeRule] {
+        drawing ? shapes.filter { $0.action.kind != .off } : []
+    }
     subscript(_ edge: Edge) -> SliderSpec {
         get {
             switch edge {

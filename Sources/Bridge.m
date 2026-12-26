@@ -30,16 +30,22 @@ static _Atomic(PadFrame) target;
 
 static int onFrame(void *device, const Contact *list, int n, double t, int frame) {
     int ticket = atomic_load(&active);
-    if (!ticket || n < 0 || n > 32 || (n && !list))
+    if (!ticket)
         return 0;
-    int fingers = 0, identity = 0;
+    // A damaged frame must cancel a stroke, never complete a pending tap.
+    const bool valid = n >= 0 && n <= 32 && (!n || list);
+    int fingers = valid ? 0 : -1, identity = 0;
     double x = 0, y = 0;
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; valid && i < n; i++) {
         Contact c = list[i];
+        if (c.state < 0 || c.state > 7) {
+            fingers = -1;
+            break;
+        }
         if (c.state != 3 && c.state != 4)
             continue;
         if (!isfinite(c.x) || !isfinite(c.y) || c.x < -.05 || c.y < -.05 || c.x > 1.05 || c.y > 1.05) {
-            fingers = 2;
+            fingers = -1;
             break;
         }
         fingers++;

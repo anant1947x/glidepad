@@ -95,9 +95,10 @@ struct PadMap: View {
                                 .font(.system(size: 25)).foregroundStyle(Color.mintKey)
                             Text(learning ? "Trace your shape here" : "Try a control").font(
                                 .system(size: 13, weight: .medium))
-                        } else if pad.drawing && !pad.shapes.isEmpty {
+                        } else if !pad.enabledShapes.isEmpty {
+                            let shapes = pad.enabledShapes
                             HStack(spacing: mini ? 12 : 22) {
-                                ForEach(pad.shapes.prefix(4)) { s in
+                                ForEach(shapes.prefix(4)) { s in
                                     if let points = s.samples.first {
                                         StrokeArt(
                                             pts: points, color: .periwinkle, line: mini ? 2.2 : 3, fit: true
@@ -107,7 +108,7 @@ struct PadMap: View {
                                     }
                                 }
                             }
-                            Text("\(pad.shapes.count) gesture\(pad.shapes.count == 1 ? "" : "s")").font(
+                            Text("\(shapes.count) gesture\(shapes.count == 1 ? "" : "s")").font(
                                 .system(size: mini ? 10 : 12, weight: .medium)
                             ).foregroundStyle(Color.muted)
                         } else {

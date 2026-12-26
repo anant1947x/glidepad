@@ -83,7 +83,7 @@ enum Zone: Equatable {
         if p.y <= pad.width && pad.bottom.rail != .off { return .rail(.bottom) }
         if p.x <= pad.width { return pad.left.rail == .off ? .pass : .rail(.left) }
         if p.x >= 1 - pad.width { return pad.right.rail == .off ? .pass : .rail(.right) }
-        return pad.drawing && !pad.shapes.isEmpty ? .canvas : .pass
+        return pad.enabledShapes.isEmpty ? .pass : .canvas
     }
 }
 enum Effect: Equatable {
@@ -99,6 +99,7 @@ struct Engine {
     private(set) var path = [Pt]()
     private(set) var blocked = false
     private var began = 0.0
+    private var lastTime = -Double.infinity
     private var lastValue = 0.0
     private var extent = 0.0
     private var finger: Int?
@@ -114,19 +115,23 @@ struct Engine {
         finger = nil
         blocked = false
         extent = 0
+        lastTime = -.infinity
     }
     mutating func frame(_ p: Pt?, fingers: Int, id: Int = 1, time: Double) -> Effect? {
-        guard fingers > 0 else {
+        if fingers == 0 {
             defer { cancel() }
+            guard time.isFinite, time >= lastTime else { return nil }
             return finish(time)
         }
-        guard !blocked, fingers == 1, let p, (0...1).contains(p.x), (0...1).contains(p.y),
+        guard !blocked, fingers == 1, time.isFinite, time >= lastTime, let p, (0...1).contains(p.x),
+            (0...1).contains(p.y),
             finger == nil || finger == id
         else {
             cancel()
             blocked = true
             return nil
         }
+        lastTime = time
         if path.isEmpty {
             finger = id
             began = time
@@ -149,10 +154,18 @@ struct Engine {
         }
         let delta = (edge == .bottom ? p.x : p.y) - lastValue
         let step = units / layout.speed
-        let count = Int(delta / step)
+        // Include exact thresholds despite floating-point subtraction near a boundary.
+        let count = Int(delta / step + (delta < 0 ? -1e-9 : 1e-9))
         guard count != 0 else { return nil }
         lastValue += Double(count) * step
-        let limit = spec.rail == .scroll ? 16 : 4
+        // A single level write can cover the whole range. Bound repeated shortcuts
+        // separately so a delayed frame cannot produce a burst of keystrokes.
+        let limit: Int
+        switch spec.rail {
+        case .volume, .brightness, .keyboard, .scroll: limit = 16
+        case .spaces, .custom: limit = 1
+        default: limit = 4
+        }
         return .step(edge, max(-limit, min(limit, count)) * (spec.reversed ? -1 : 1))
     }
     private func finish(_ now: Double) -> Effect? {
@@ -165,7 +178,9 @@ struct Engine {
                 return learning ? .miss : nil
             }
             if learning { return .drawing(Matcher.resample(path, count: 80)) }
-            if let shape = Matcher.match(path, in: layout.shapes) { return .run(shape.action, shape.name) }
+            if let shape = Matcher.match(path, in: layout.enabledShapes) {
+                return .run(shape.action, shape.name)
+            }
             return .miss
         default: break
         }
