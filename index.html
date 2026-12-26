@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glidepad for Mac · 20-second demo</title>
+<meta name="description" content="See how one finger on a Mac trackpad adjusts sound and brightness, skips tracks and draws a check mark to play or pause.">
+<meta property="og:title" content="Glidepad for Mac · Watch the demo">
+<meta property="og:description" content="Slide, tap and draw on your trackpad in this 20-second walkthrough.">
+<meta property="og:image" content="https://anant1947x.github.io/glidepad/poster.jpg">
+<link rel="icon" href="Glidepad.png">
+<style>
+* {box-sizing:border-box}
+body {margin:0;font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:radial-gradient(ellipse at 75% 12%,#242546,transparent 60%),#0c0e17;color:#f7f8ff;min-height:100svh}
+main {width:min(1100px,92vw,135vh);margin:auto;padding:clamp(22px,5vh,60px) 0}
+header,footer,h1,nav {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,footer {justify-content:space-between}
+h1 {font-size:clamp(23px,3vw,32px);margin:0;gap:10px;letter-spacing:-.04em}
+h1 img {width:1.45em}
+a {color:#82f0dc;text-underline-offset:4px}
+a:hover {color:white}
+video {display:block;width:100%;height:auto;aspect-ratio:16/9;margin:24px 0;border-radius:16px;box-shadow:0 18px 65px #0004;outline:1px solid #ffffff26;background:#141628}
+footer,details {color:#bdc1d5;font-size:16px}
+summary {cursor:pointer}
+details {margin-top:22px;max-width:70ch}
+@media (max-width:600px){main{width:94vw}header,footer{gap:9px}header,footer,details{font-size:14px}video{margin:18px 0;border-radius:9px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><img src="Glidepad.png" alt=""> Glidepad for Mac</h1>
+<nav><a href="https://github.com/anant1947x/glidepad#install-on-your-mac">Install guide</a><a href="https://github.com/anant1947x/glidepad">GitHub</a></nav>
+</header>
+<video controls muted playsinline preload="metadata" poster="poster.jpg" width="1600" height="900" aria-label="Glidepad trackpad gestures, silent demonstration" src="Glidepad-Demo.mp4">
+<a href="Glidepad-Demo.mp4">Watch the MP4</a>
+</video>
+<footer><span>20 seconds · Silent demo with on-screen instructions</span><a href="Glidepad-Demo.mp4" download>Download MP4</a></footer>
+<details><summary>Read the walkthrough</summary>
+<p>Hold the right Command key and use one finger on your trackpad. Slide down and up along the right edge to lower and raise the volume. Do the same on the left edge to adjust brightness.</p>
+<p>Tap the top row to go back, mute or skip a track. This layout adds a fourth button for mute. Draw a check mark in the middle and lift your finger to play or pause. Release Command to use the trackpad normally.</p>
+<p>Open Control pad in Glidepad to choose your own actions for each app.</p>
+</details>
+</main>
+<script>
+if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  document.querySelector('video').play().catch(() => {})
+}
+</script>
+</body>
+</html>
