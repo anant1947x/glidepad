@@ -7,6 +7,9 @@ xcuserdata/
 *.app/
 *.dSYM/
 *.zip
+*.dmg
+*.dmg.sha256
+__pycache__/
 *.icns
 *.iconset/
 *.o
